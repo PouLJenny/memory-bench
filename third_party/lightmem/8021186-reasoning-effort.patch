@@ -1,0 +1,15 @@
+diff --git a/src/lightmem/factory/memory_manager/openai.py b/src/lightmem/factory/memory_manager/openai.py
+--- a/src/lightmem/factory/memory_manager/openai.py
++++ b/src/lightmem/factory/memory_manager/openai.py
+@@ -123,6 +123,11 @@
+                 openrouter_params["extra_headers"] = extra_headers
+ 
+             params.update(**openrouter_params)
++
++        if self.config.reasoning_effort is not None:
++            params["reasoning_effort"] = self.config.reasoning_effort
++        if self.config.extra_body is not None:
++            params["extra_body"] = self.config.extra_body
+ 
+         if response_format:
+             params["response_format"] = response_format

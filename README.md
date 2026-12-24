@@ -2,7 +2,7 @@
 
 A benchmark that compares long-term memory systems for AI agents under the same conditions: same conversations, same questions, same judge, with latency, tokens and cost tracked along the way.
 
-> **Status:** work in progress. The code is not public yet, for two reasons: it bundles some third-party code (such as the official BEAM and LoCoMo scoring scripts) whose licenses I still need to check before redistributing, and the setup is still tied to my own machine, so it needs cleanup before anyone else can run it. I'd like to release it here once that's done. Until then, I'm happy to answer questions about the method in the issues.
+> **Status:** work in progress. This is a snapshot of the code I run, not a polished release: setup takes manual work, and I've only used it on my own Linux machine.
 
 ## Why
 
@@ -37,6 +37,43 @@ Models: `gpt-6-luna` for unified answers and for systems that need an LLM to bui
 - Zep is tested as the open-source Graphiti library with a local Neo4j, not as Zep's cloud service.
 - past.dev is a hosted service. Its native answers come from its end-user MCP server and use the model it picks itself.
 
+## Running it
+
+Python 3.11 or newer.
+
+```sh
+uv venv .venv
+uv pip install --python .venv/bin/python -e .
+.venv/bin/python -m memory_bench run \
+  --benchmark locomo --data /path/to/locomo10.json --chats conv-30 \
+  --method fullctx --method_config '{"max_context_tokens": 120000}' \
+  --llm_config roles.json --out runs/example --cache_dir /path/to/cache
+.venv/bin/python -m memory_bench report runs/example --out report.html
+.venv/bin/python -m memory_bench export runs/example --out csv
+```
+
+This calls paid model APIs. `roles.json` sets the model for each role (`reader`, `judge`, `memory`, `summarizer`, `embedding`) and names the environment variable that holds the API key; the key itself never goes in the file:
+
+```json
+{
+  "reader": {"model": "gpt-6-luna", "temperature": 0, "api_key_env": "OPENAI_API_KEY"},
+  "judge": {"model": "gpt-6-sol", "temperature": 0, "api_key_env": "OPENAI_API_KEY"}
+}
+```
+
+`fullctx` and `bm25` need nothing else. Every other local system runs in its own environment under `~/.local/share/memory-bench` (change it with `MEMORY_BENCH_HOME`); the setup scripts are in `scripts/`, with pinned versions and patches in `third_party/`. Datasets are not included, so get them from their own repositories.
+
+**Layout**
+
+| Path | What it is |
+|---|---|
+| `memory_bench/methods/` | one adapter per memory system |
+| `memory_bench/benchmarks/`, `prompts/`, `scoring/` | loading, prompting and scoring for BEAM, LoCoMo and LongMemEval |
+| `memory_bench/_vendor/` | official scoring code and prompts, copied from the benchmarks |
+| `scripts/`, `third_party/` | environment setup, lock files, patches |
+
+**Not included yet:** the tests, because they depend on files on my machine, and the internal design notes. Some comments still point to those notes as `docs/...`. Some exported column names are in Chinese.
+
 ## Results
 
 First runs on the subsets above are finished. I'm checking them before publishing.
@@ -44,3 +81,10 @@ First runs on the subsets above are finished. I'm checking them before publishin
 ## Funding
 
 Self-funded so far. The past.dev runs used its free sign-up credits. Any sponsored credits will be disclosed here.
+
+## Third-party code and licenses
+
+- `memory_bench/_vendor/` contains code and prompts from BEAM (MIT), LongMemEval (MIT), LoCoMo (CC BY-NC 4.0), EverOS (Apache-2.0) and `rouge` (Apache-2.0). Each file names its source and commit, and the license texts are in `memory_bench/_vendor/licenses/`. **The LoCoMo parts are for non-commercial use only.**
+- The Cognee and EverOS adapters are ported from BEAM's runners. The retrieval metrics are adapted from LongMemEval.
+- The patches in `third_party/` apply to LightMem (MIT), Letta (Apache-2.0) and MIRIX (Apache-2.0).
+- I haven't chosen a license for my own code yet.

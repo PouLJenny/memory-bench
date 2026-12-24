@@ -1,0 +1,53 @@
+# sha256<TAB>path  |  link<TAB>path<TAB>target   (relative to the asset root; made from the source copy)
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/04c10ca35a93a9e7addcb758eada3ed4bd523629.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/236d46eb6277ad60230de001dfd6a40d045b448c.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/328a00a9a560aadcf2a3064f917517359eb3cc26.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/3bac2b657173d245738405767e31a2c790cdc064.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/52373fe24473b1aa44333d318f578ae6bf04b49b.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/553540879ec61aea21df00434c984c0f760a3fcc.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/9f62673cb00ec41dcec8947b9ed16f6f2eb23ba2.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/b02707868af9da608747fad12cde2b116e4a6c86.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/b1879d702821e753ffe4245048eee415d54a9385.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/.locks/models--BAAI--bge-reranker-v2-m3/f6e542add093ce645f67e09f0eb758c4e0c688ed.lock
+f6572428f6d5e1575e73a1502895a8731f10757dfbb634909c6e154b849af91d	hub/CACHEDIR.TAG
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865	hub/blobs/.huggingface-shared-blobs
+cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865	hub/blobs/8b/8b03b9e079abc849bdd27d0942fa6a77f9e7836db188512be97e4b3d52f415a8
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/blobs/8b/8b03b9e079abc849bdd27d0942fa6a77f9e7836db188512be97e4b3d52f415a8.lock
+d54b37ea2896deda052ec6bf6182cadd731bae70f477f3824f02d231e8390cf6	hub/blobs/8b/8b03b9e079abc849bdd27d0942fa6a77f9e7836db188512be97e4b3d52f415a8.refs
+d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286	hub/blobs/9e/9ed473ea2f42f1bab57bc585c3a90e9eb52ad04c8c15607e59006635dd305847
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/blobs/9e/9ed473ea2f42f1bab57bc585c3a90e9eb52ad04c8c15607e59006635dd305847.lock
+01127fad435e1aeebfdbb2dc3bcde2b5b7aee6f777da049e302a0b7a4145c91d	hub/blobs/9e/9ed473ea2f42f1bab57bc585c3a90e9eb52ad04c8c15607e59006635dd305847.refs
+69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15	hub/blobs/a6/a6f245d5141ef77b3b89d7b7b9abc5ffcc095aad2908a46268b077c87d7319b6
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	hub/blobs/a6/a6f245d5141ef77b3b89d7b7b9abc5ffcc095aad2908a46268b077c87d7319b6.lock
+0a28f9513161317ab8fbbc93c9b79d7cd68ae4ec5c16568ec31706eb35e3d7ec	hub/blobs/a6/a6f245d5141ef77b3b89d7b7b9abc5ffcc095aad2908a46268b077c87d7319b6.refs
+c1e57bfc0bb87408ac0d5084acce36a26914a2ea19f2f9f3560e71be9d4daef6	hub/models--BAAI--bge-reranker-v2-m3/blobs/04c10ca35a93a9e7addcb758eada3ed4bd523629
+5119f2d1b364f79eaa2954bd5efb4a7e56364ee8748571964d800f85683280c4	hub/models--BAAI--bge-reranker-v2-m3/blobs/236d46eb6277ad60230de001dfd6a40d045b448c
+7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4	hub/models--BAAI--bge-reranker-v2-m3/blobs/328a00a9a560aadcf2a3064f917517359eb3cc26
+62c4fbdeeb44296da80bdd2f0a7a6b5e44f3492072af84fdf3ed99d01a53e596	hub/models--BAAI--bge-reranker-v2-m3/blobs/3bac2b657173d245738405767e31a2c790cdc064
+34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930	hub/models--BAAI--bge-reranker-v2-m3/blobs/52373fe24473b1aa44333d318f578ae6bf04b49b
+c887aa6dd2598f908bf0582ca7068cc816585c7a1b6a07df305b631ede0cb174	hub/models--BAAI--bge-reranker-v2-m3/blobs/553540879ec61aea21df00434c984c0f760a3fcc
+link	hub/models--BAAI--bge-reranker-v2-m3/blobs/69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15	../../blobs/a6/a6f245d5141ef77b3b89d7b7b9abc5ffcc095aad2908a46268b077c87d7319b6
+13dcd6c31d9fec9d1d8e158702072f62d7fa7d312a64b9fe057bec9a08cfe41a	hub/models--BAAI--bge-reranker-v2-m3/blobs/9f62673cb00ec41dcec8947b9ed16f6f2eb23ba2
+ce02a58c566da5f733b6928cc968865e4d472c8a276546bfce5d0f4452050ed4	hub/models--BAAI--bge-reranker-v2-m3/blobs/b02707868af9da608747fad12cde2b116e4a6c86
+8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835	hub/models--BAAI--bge-reranker-v2-m3/blobs/b1879d702821e753ffe4245048eee415d54a9385
+link	hub/models--BAAI--bge-reranker-v2-m3/blobs/cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865	../../blobs/8b/8b03b9e079abc849bdd27d0942fa6a77f9e7836db188512be97e4b3d52f415a8
+link	hub/models--BAAI--bge-reranker-v2-m3/blobs/d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286	../../blobs/9e/9ed473ea2f42f1bab57bc585c3a90e9eb52ad04c8c15607e59006635dd305847
+98f40bf0ba104f3efa52ef76da1434fb776834cdc732e6b29d2550672ea2df1b	hub/models--BAAI--bge-reranker-v2-m3/blobs/f6e542add093ce645f67e09f0eb758c4e0c688ed
+4ebccf16b03f94cfae45c421df2bb2addbd27e56edc8e7e46c6b2084bf18dcb9	hub/models--BAAI--bge-reranker-v2-m3/refs/main
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/.gitattributes	../../blobs/52373fe24473b1aa44333d318f578ae6bf04b49b
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md	../../blobs/553540879ec61aea21df00434c984c0f760a3fcc
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/assets/BEIR-bge-en-v1.5.png	../../../blobs/04c10ca35a93a9e7addcb758eada3ed4bd523629
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/assets/BEIR-e5-mistral.png	../../../blobs/236d46eb6277ad60230de001dfd6a40d045b448c
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/assets/CMTEB-retrieval-bge-zh-v1.5.png	../../../blobs/b02707868af9da608747fad12cde2b116e4a6c86
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/assets/llama-index.png	../../../blobs/3bac2b657173d245738405767e31a2c790cdc064
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/assets/miracl-bge-m3.png	../../../blobs/f6e542add093ce645f67e09f0eb758c4e0c688ed
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/config.json	../../blobs/9f62673cb00ec41dcec8947b9ed16f6f2eb23ba2
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/model.safetensors	../../blobs/d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/sentencepiece.bpe.model	../../blobs/cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/special_tokens_map.json	../../blobs/b1879d702821e753ffe4245048eee415d54a9385
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/tokenizer.json	../../blobs/69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15
+link	hub/models--BAAI--bge-reranker-v2-m3/snapshots/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/tokenizer_config.json	../../blobs/328a00a9a560aadcf2a3064f917517359eb3cc26
+2c74d34678fdb692a8c27dde2b080823d8d4d68bd9842ca730b98b6384b53711	hub/models--BAAI--bge-reranker-v2-m3/trees/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e.json

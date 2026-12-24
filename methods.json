@@ -1,0 +1,117 @@
+{
+  "bm25": {
+    "module": "memory_bench.methods.bm25"
+  },
+  "fullctx": {
+    "module": "memory_bench.methods.fullctx"
+  },
+  "pastdev": {
+    "module": "memory_bench.methods.pastdev"
+  },
+  "light": {
+    "module": "memory_bench.methods.light",
+    "python": "{data}/light/venv/bin/python",
+    "roles": [
+      "memory",
+      "summarizer"
+    ],
+    "version": "1"
+  },
+  "lightmem": {
+    "module": "memory_bench.methods.lightmem",
+    "python": "{data}/upstreams/LightMem/.venv/bin/python",
+    "roles": ["memory", "embedding"],
+    "version": "1"
+  },
+  "hindsight": {
+    "module": "memory_bench.methods.hindsight",
+    "python": "{data}/hindsight/venv/bin/python",
+    "roles": [
+      "memory"
+    ],
+    "version": "2",
+    "upstream": {
+      "package": "hindsight-api-slim==1.4.1",
+      "commit": "7dcd90ed76fe565b22fbc47a520b71963196f09f",
+      "patches": []
+    }
+  },
+  "mem0": {
+    "module": "memory_bench.methods.mem0",
+    "python": "{data}/mem0/venv/bin/python",
+    "roles": [
+      "memory"
+    ],
+    "version": "2"
+  },
+  "everos": {
+    "module": "memory_bench.methods.everos",
+    "python": "{data}/everos/venv/bin/python",
+    "roles": [
+      "memory"
+    ],
+    "version": "1"
+  },
+  "cognee": {
+    "module": "memory_bench.methods.cognee",
+    "python": "{data}/cognee/venv/bin/python",
+    "roles": [
+      "memory",
+      "reader"
+    ],
+    "version": "2",
+    "upstream": {
+      "package": "cognee==1.6.18",
+      "commit": "ca35e580c182882cccd4e315fb6987117e808bbf",
+      "patches": []
+    }
+  },
+  "openclaw": {
+    "module": "memory_bench.methods.openclaw",
+    "python": "{data}/runner/venv/bin/python",
+    "roles": [
+      "memory",
+      "reader"
+    ],
+    "version": "1"
+  },
+  "zep": {
+    "module": "memory_bench.methods.zep",
+    "python": "{data}/zep/venv/bin/python",
+    "roles": ["memory"],
+    "version": "1",
+    "upstream": {
+      "package": "graphiti-core==1.0.1",
+      "commit": "946db6bd543ae45aa657bf855afd8d8a64ef1e16",
+      "patches": []
+    }
+  },
+  "memgpt": {
+    "module": "memory_bench.methods.memgpt",
+    "python": "{data}/memgpt/venv/bin/python",
+    "roles": ["memory"],
+    "version": "1",
+    "upstream": {
+      "package": "letta==0.16.8",
+      "commit": "1131535716e8a31c9a437f8695e25ac98f203a24",
+      "patches": ["0001-use-agent-config-for-compaction.patch"]
+    }
+  },
+  "mirix": {
+    "module": "memory_bench.methods.mirix",
+    "python": "{data}/mirix/venv/bin/python",
+    "roles": [
+      "memory",
+      "reader"
+    ],
+    "version": "1",
+    "upstream": {
+      "package": "mirix==0.1.0",
+      "commit": "df4dacd7f8f5f27404da806c9aadbb5bd3514454",
+      "patches": [
+        "df4dacd-pg-search-columns.patch",
+        "df4dacd-report-memory-failures.patch"
+      ]
+    }
+  }
+}

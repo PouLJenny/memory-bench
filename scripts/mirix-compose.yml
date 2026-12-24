@@ -1,0 +1,66 @@
+# MIRIX service for memory-bench; driven by scripts/mirix-service.sh (project mb-mirix).
+# All memory data lives in Postgres under $MB_MIRIX_HOME/pgdata, never in a run's store_root.
+# Redis stays off (MIRIX default); no provider keys are given to the container: every
+# model and embedding call goes to the adapter's relay on 127.0.0.1, named in the agent config.
+services:
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    environment:
+      POSTGRES_USER: mirix
+      POSTGRES_DB: mirix
+      POSTGRES_PASSWORD: ${MIRIX_PG_PASSWORD:?}
+    labels:
+      org.memory-bench.mirix.home: ${MB_MIRIX_HOME:?}
+    ports:
+      - "127.0.0.1:${MIRIX_PG_PORT:-28532}:5432"
+    volumes:
+      - ${MB_MIRIX_HOME:?}/pgdata:/var/lib/postgresql/data
+      - ${MB_MIRIX_HOME:?}/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mirix", "-d", "mirix"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ${MB_MIRIX_IMAGE:?}
+    labels:
+      org.memory-bench.mirix.home: ${MB_MIRIX_HOME:?}
+    network_mode: host
+    command: ["uvicorn", "mirix.server.rest_api:app", "--host", "127.0.0.1", "--port", "${MIRIX_API_PORT:-28531}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MIRIX_PG_HOST: 127.0.0.1
+      MIRIX_PG_PORT: ${MIRIX_PG_PORT:-28532}
+      MIRIX_PG_USER: mirix
+      MIRIX_PG_DB: mirix
+      MIRIX_PG_PASSWORD: ${MIRIX_PG_PASSWORD:?}
+      MIRIX_REDIS_ENABLED: "false"
+      MIRIX_JWT_SECRET_KEY: ${MIRIX_JWT_SECRET_KEY:?}
+      MIRIX_SESSION_SWEEP_INTERVAL_SECONDS: "0"
+      MIRIX_RETRIEVAL_LOG_ENABLED: "false"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      all_proxy: ""
+      NO_PROXY: "127.0.0.1,localhost"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          from http.client import HTTPConnection
+          connection = HTTPConnection("127.0.0.1", ${MIRIX_API_PORT:-28531}, timeout=4)
+          try:
+              connection.request("GET", "/health")
+              raise SystemExit(connection.getresponse().status != 200)
+          finally:
+              connection.close()
+      interval: 3s
+      timeout: 5s
+      retries: 30

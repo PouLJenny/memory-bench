@@ -1,0 +1,500 @@
+diff --git a/mirix/agent/agent.py b/mirix/agent/agent.py
+index 4dca577..8f68b7f 100644
+--- a/mirix/agent/agent.py
++++ b/mirix/agent/agent.py
+@@ -21,6 +21,7 @@ from mirix.agent.tool_call_plan import (
+ )
+ from mirix.agent.tool_failures import ToolFailureLog
+ from mirix.agent.tool_validators import validate_tool_args
++from mirix.services import memory_update_report
+ from mirix.constants import (
+     CHAINING_FOR_MEMORY_UPDATE,
+     CLEAR_HISTORY_AFTER_MEMORY_UPDATE,
+@@ -965,6 +966,8 @@ class Agent(BaseAgent):
+                             raise Exception(
+                                 f"Retries exhausted and no valid response received. Final error: {llm_error_desc}"
+                             )
++                        # The request failed for good; the step goes on with the last message alone.
++                        memory_update_report.swallowed("agent_last_message_fallback", llm_error)
+                         return await self._get_ai_reply(
+                             [message_sequence[-1]],
+                             function_call,
+@@ -1542,6 +1545,7 @@ class Agent(BaseAgent):
+ 
+                 # Track successfully executed function names
+                 executed_function_names.append(function_name)
++                memory_update_report.tool_succeeded(function_name)
+ 
+             # Every call the plan left out is answered too, and the tool
+             # messages go out in the answer's order: each tool_call_id gets its
+@@ -2729,15 +2733,21 @@ These keywords have been used to retrieve relevant memories from the database.
+                         function_args = json.loads(choice.message.tool_calls[0].function.arguments)
+                         topics = function_args.get("topic")
+                         printv(f"[Mirix.Agent.{self.agent_state.name}] INFO: Extracted topics: {topics}")
++                        if not isinstance(topics, str) or not topics.strip():
++                            memory_update_report.topic_extraction_unusable()
++                            return None
+                         return topics
+-                    except (json.JSONDecodeError, KeyError) as parse_error:
++                    except (json.JSONDecodeError, KeyError, AttributeError) as parse_error:
+                         printv(
+                             f"[Mirix.Agent.{self.agent_state.name}] WARNING: Failed to parse topic extraction response: {parse_error}"
+                         )
+                         continue
++            # The model answered without a usable topic.
++            memory_update_report.topic_extraction_unusable()
+ 
+         except Exception as e:
+             printv(f"[Mirix.Agent.{self.agent_state.name}] INFO: Error in extracting the topic from the messages: {e}")
++            memory_update_report.topic_extraction_failed(e)
+ 
+         return None
+ 
+diff --git a/mirix/functions/function_sets/memory_tools.py b/mirix/functions/function_sets/memory_tools.py
+index 860aeea..0e32216 100644
+--- a/mirix/functions/function_sets/memory_tools.py
++++ b/mirix/functions/function_sets/memory_tools.py
+@@ -11,7 +11,9 @@ from mirix.agent import Agent, AgentState
+ 
+ if TYPE_CHECKING:
+     from mirix.schemas.memory import Memory
++from mirix.errors import ToolArgumentError
+ from mirix.log import get_logger
++from mirix.services import memory_update_report
+ from mirix.observability.context import (
+     clear_trace_context,
+     get_trace_context,
+@@ -50,12 +52,15 @@ async def core_memory_append(
+     """
+     # check if the content starts with something like "Line n:" (here n is a number) using regex
+     if re.match(r"^Line \d+:", content):
+-        raise ValueError(
++        raise ToolArgumentError(
+             "You should not include 'Line n:' (here n is a number) in the content."
+         )
+ 
+     # Get the current block and its limit
+-    current_block = blocks_in_memory.get_block(label)
++    try:
++        current_block = blocks_in_memory.get_block(label)
++    except KeyError as error:  # the model named a block that does not exist
++        raise ToolArgumentError(str(error)) from error
+     current_value = str(current_block.value)
+     limit = current_block.limit
+ 
+@@ -94,7 +99,10 @@ async def core_memory_rewrite(
+         Optional[str]: None is returned on success, or an error message string if the new content exceeds the limit.
+     """
+     # Get the current block and its limit
+-    current_block = blocks_in_memory.get_block(label)
++    try:
++        current_block = blocks_in_memory.get_block(label)
++    except KeyError as error:  # the model named a block that does not exist
++        raise ToolArgumentError(str(error)) from error
+     current_value = str(current_block.value)
+     limit = current_block.limit
+     new_value = content.strip()
+@@ -129,6 +137,7 @@ async def episodic_memory_insert(self: "Agent", items: List[EpisodicEventForLLM]
+     Returns:
+         Optional[str]: None is always returned as this function does not produce a response.
+     """
++    items = _tool_items(items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -182,6 +191,59 @@ async def episodic_memory_insert(self: "Agent", items: List[EpisodicEventForLLM]
+     return response
+ 
+ 
++class _ToolItem(dict):
++    """memory-bench patch: an item of a memory tool's call; a field it lacks is the model's mistake."""
++
++    def __missing__(self, key):
++        raise ToolArgumentError(f"An item of this call has no {key!r} field.")
++
++
++def _tool_items(items):
++    if items is None:
++        return []
++    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
++        raise ToolArgumentError("The items of this call must be a list of objects.")
++    return [_ToolItem(item) for item in items]
++
++
++async def _require_own_records(self: "Agent", kind: str, ids) -> None:
++    """memory-bench patch: reject ids that are not records of the current user.
++
++    The update tools delete and overwrite by record id, and the managers scope that
++    only by organization; an id of another user's memory (or none at all) is the
++    model's mistake in its call, so nothing is changed and the call fails as such.
++    """
++    if not isinstance(ids, list) or any(not isinstance(record_id, str) or not record_id.strip() for record_id in ids):
++        raise ToolArgumentError("Record ids must be a list of non-empty strings.")
++    if not ids:
++        return
++
++    from mirix.orm.enums import AccessType
++    from mirix.orm.errors import NoResultFound
++    from mirix.orm.episodic_memory import EpisodicEvent
++    from mirix.orm.knowledge_vault import KnowledgeVaultItem
++    from mirix.orm.resource_memory import ResourceMemoryItem
++    from mirix.orm.semantic_memory import SemanticMemoryItem
++
++    model, manager = {
++        "episodic": (EpisodicEvent, self.episodic_memory_manager),
++        "resource": (ResourceMemoryItem, self.resource_memory_manager),
++        "semantic": (SemanticMemoryItem, self.semantic_memory_manager),
++        "knowledge_vault": (KnowledgeVaultItem, self.knowledge_vault_manager),
++    }[kind]
++    if self.user is None:
++        raise ValueError(f"User is required to access {kind} memory")
++    async with manager.session_maker() as session:
++        for record_id in ids:
++            try:
++                await model.read(db_session=session, identifier=record_id, actor=self.actor,
++                                 user=self.user, access_type=AccessType.USER)
++            except NoResultFound as error:
++                raise ToolArgumentError(
++                    f"There is no {kind} memory item with id {record_id!r} for this user."
++                ) from error
++
++
+ async def episodic_memory_merge(
+     self: "Agent",
+     event_id: str,
+@@ -204,6 +266,7 @@ async def episodic_memory_merge(
+     # the merged episodic event records the current chunk/turn as
+     # additional provenance.
+     _filter_tags = getattr(self, "filter_tags", None) or {}
++    await _require_own_records(self, "episodic", [event_id])
+     _additional_source_ref = (
+         dict(_filter_tags["source_meta"])
+         if isinstance(_filter_tags.get("source_meta"), dict)
+@@ -250,6 +313,7 @@ async def episodic_memory_replace(
+         event_ids (str): The ids of the episodic events to be deleted (or replaced).
+         new_items (array): List of new episodic memory items to insert. If this is an empty list, then it means that the items are being deleted.
+     """
++    new_items = _tool_items(new_items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -271,6 +335,8 @@ async def episodic_memory_replace(
+     if self.actor.organization_id is None:
+         raise ValueError("Organization ID is required to access episodic memory")
+ 
++    await _require_own_records(self, "episodic", event_ids)
++
+     old_texts = []
+     for event_id in event_ids:
+         # It will raise an error if the event_id is not found in the episodic memory.
+@@ -385,6 +451,7 @@ async def resource_memory_insert(self: "Agent", items: List[ResourceMemoryItemBa
+     Returns:
+         Optional[str]: Message about insertion results including any duplicates detected.
+     """
++    items = _tool_items(items)
+     # No imports needed - using agent instance attributes
+ 
+     agent_id = (
+@@ -473,6 +540,7 @@ async def resource_memory_update(
+         old_ids (array): List of ids of the items to be deleted (or updated).
+         new_items (array): List of new resource memory items to insert. If this is an empty list, then it means that the items are being deleted.
+     """
++    new_items = _tool_items(new_items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -484,6 +552,7 @@ async def resource_memory_update(
+     use_cache = getattr(self, "use_cache", True)
+     client_id = getattr(self, "client_id", None)
+     user_id = getattr(self, "user_id", None)
++    await _require_own_records(self, "resource", old_ids)
+ 
+     for old_id in old_ids:
+         await self.resource_memory_manager.delete_resource_by_id(
+@@ -2217,6 +2286,7 @@ async def semantic_memory_insert(self: "Agent", items: List[SemanticMemoryItemBa
+     Returns:
+         Optional[str]: Message about insertion results including any duplicates detected.
+     """
++    items = _tool_items(items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -2320,6 +2390,7 @@ async def semantic_memory_update(
+     Returns:
+         Optional[str]: None is always returned as this function does not produce a response.
+     """
++    new_items = _tool_items(new_items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -2331,6 +2402,7 @@ async def semantic_memory_update(
+     use_cache = getattr(self, "use_cache", True)
+     client_id = getattr(self, "client_id", None)
+     user_id = getattr(self, "user_id", None)
++    await _require_own_records(self, "semantic", old_semantic_item_ids)
+ 
+     # Union-coverage gate (see episodic_memory_replace): fetch the old items'
+     # text and reject the call BEFORE any deletion if the replacement drops
+@@ -2412,6 +2484,7 @@ async def knowledge_vault_insert(self: "Agent", items: List[KnowledgeVaultItemBa
+     Returns:
+         Optional[str]: Message about insertion results including any duplicates detected.
+     """
++    items = _tool_items(items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -2502,6 +2575,7 @@ async def knowledge_vault_update(
+     Returns:
+         Optional[str]: None is always returned as this function does not produce a response
+     """
++    new_items = _tool_items(new_items)
+     agent_id = (
+         self.agent_state.parent_id
+         if self.agent_state.parent_id is not None
+@@ -2513,6 +2587,7 @@ async def knowledge_vault_update(
+     use_cache = getattr(self, "use_cache", True)
+     client_id = getattr(self, "client_id", None)
+     user_id = getattr(self, "user_id", None)
++    await _require_own_records(self, "knowledge_vault", old_ids)
+ 
+     # Union-coverage gate (see episodic_memory_replace).
+     # Graph pipeline only, as in semantic_memory_update.
+@@ -2725,7 +2800,7 @@ async def trigger_memory_update(
+     # Validate memory types
+     for memory_type in memory_types:
+         if memory_type not in memory_type_to_agent_class:
+-            raise ValueError(
++            raise ToolArgumentError(
+                 f"Memory type '{memory_type}' is not supported. Please choose from 'core', 'episodic', 'resource', 'procedural', 'knowledge_vault', 'semantic'."
+             )
+ 
+@@ -2755,6 +2830,7 @@ async def trigger_memory_update(
+ 
+     async def _run_single_memory_update(memory_type: str) -> str:
+         try:
++            memory_update_report.begin_agent()
+             # Restore trace context in each coroutine for LangFuse hierarchical tracing
+             if parent_trace_context.get("trace_id"):
+                 set_trace_context(
+@@ -2904,7 +2980,7 @@ async def trigger_memory_update(
+                             session_id=parent_trace_context.get("session_id"),
+                         )
+ 
+-                    await memory_agent.step(
++                    usage = await memory_agent.step(
+                         input_messages=message_copy,
+                         chaining=chaining,
+                         actor=actor,
+@@ -2914,7 +2990,7 @@ async def trigger_memory_update(
+                     )
+             else:
+                 # No tracing available, run directly
+-                await memory_agent.step(
++                usage = await memory_agent.step(
+                     input_messages=message_copy,
+                     chaining=chaining,
+                     actor=actor,
+@@ -2923,7 +2999,11 @@ async def trigger_memory_update(
+                     retrieved_memories=retrieved_memories,
+                 )
+ 
++            memory_update_report.record(memory_type, usage)
+             return f"[System Message] Agent {agent_state.name} has been triggered to update the memory.\n"
++        except Exception as error:
++            memory_update_report.record_error(memory_type, error)
++            raise
+         finally:
+             clear_trace_context()
+ 
+diff --git a/mirix/server/rest_api.py b/mirix/server/rest_api.py
+index 15fdff9..02b83a8 100644
+--- a/mirix/server/rest_api.py
++++ b/mirix/server/rest_api.py
+@@ -3039,19 +3039,25 @@ async def add_memory_sync(
+             server=server,
+         )
+ 
+-    await server.send_messages(
+-        actor=client,
+-        agent_id=meta_agent.id,
+-        input_messages=input_messages,
+-        chaining=request.chaining,
+-        user=plan.user,
+-        verbose=request.verbose,
+-        filter_tags=filter_tags,
+-        block_filter_tags=request.block_filter_tags,
+-        block_filter_tags_update_mode=request.block_filter_tags_update_mode,
+-        use_cache=request.use_cache,
+-        occurred_at=request.occurred_at,
+-    )
++    from mirix.services import memory_update_report
++
++    update_report, report_token = memory_update_report.start()
++    try:
++        meta_usage = await server.send_messages(
++            actor=client,
++            agent_id=meta_agent.id,
++            input_messages=input_messages,
++            chaining=request.chaining,
++            user=plan.user,
++            verbose=request.verbose,
++            filter_tags=filter_tags,
++            block_filter_tags=request.block_filter_tags,
++            block_filter_tags_update_mode=request.block_filter_tags_update_mode,
++            use_cache=request.use_cache,
++            occurred_at=request.occurred_at,
++        )
++    finally:
++        memory_update_report.stop(report_token)
+ 
+     logger.debug("Memory processed synchronously: %s", meta_agent.id)
+ 
+@@ -3063,6 +3069,7 @@ async def add_memory_sync(
+         "message_count": len(input_messages),
+         "warnings": plan.ingest.warnings if plan.ingest else [],
+         "learning_run_id": plan.ingest.learning_run_id if plan.ingest else None,
++        "memory_update_report": memory_update_report.result(update_report, meta_usage),
+     }
+ 
+ 
+@@ -4139,6 +4146,7 @@ async def retrieve_memory_with_conversation(
+         "procedural_query": extraction.procedural_query,
+         "temporal_expression": extraction.temporal_expression,
+         "extraction_status": extraction.status,
++        "extraction_error": (extraction.error or "").split(":", 1)[0] or None,
+         "date_range": (
+             {
+                 "start": start_date.isoformat() if start_date else None,
+diff --git a/mirix/services/memory_update_report.py b/mirix/services/memory_update_report.py
+new file mode 100644
+index 0000000..d0ecc65
+--- /dev/null
++++ b/mirix/services/memory_update_report.py
+@@ -0,0 +1,127 @@
++"""What the memory agents of one synchronous memory write did (memory-bench patch).
++
++``POST /memory/add_sync`` used to drop the usage of the meta memory agent and of
++every memory agent it triggered, so a caller could not tell a complete write from
++one where an agent failed. The endpoint now returns, beside the meta agent's own
++summary and per triggered memory agent:
++
++- how its step ended and which tool calls failed, in MIRIX's own classification
++  (``mirix/agent/tool_failures.py``): ``argument_error`` true is the model's
++  mistake in its call, false (or None) MIRIX's own error or an infrastructure
++  failure;
++- which tools ran successfully (``succeeded_tools``: name -> count), so a caller
++  can tell whether an agent wrote anything, whatever its stop reason;
++- for the topic extractions of the write, the exceptions MIRIX caught and went on
++  without topics (``errors``: class -> count; a failed request, a response the
++  client could not read) and the answers that had no usable topic (``unusable``);
++- other model requests that failed for good and that MIRIX went on past
++  (``swallowed``: "where:class" -> count; an agent step that, its request failed,
++  asks again with the last message alone).
++
++No error text is reported: it may quote memory content.
++"""
++
++import contextvars
++from typing import Any, Dict, List, Optional
++
++_REPORT: contextvars.ContextVar = contextvars.ContextVar("mirix_memory_update_report", default=None)
++# The tools of the agent running in this context; a triggered memory agent runs in its own task.
++_TOOLS: contextvars.ContextVar = contextvars.ContextVar("mirix_memory_update_tools", default=None)
++
++
++def start():
++    """Collect the outcomes of one write in this context: (report, token for ``stop``)."""
++    report: Dict[str, Any] = {"agents": [], "meta_tools": {}, "topic_extraction": {"errors": {}, "unusable": 0},
++                              "swallowed": {}}
++    token = _REPORT.set(report)
++    _TOOLS.set(report["meta_tools"])
++    return report, token
++
++
++def stop(token) -> None:
++    _REPORT.reset(token)
++
++
++def begin_agent() -> None:
++    """A triggered memory agent starts (in its own task): its successful tool calls are its own."""
++    if _REPORT.get() is not None:
++        _TOOLS.set({})
++
++
++def tool_succeeded(name: str) -> None:
++    tools = _TOOLS.get()
++    if tools is not None and _REPORT.get() is not None:
++        tools[name] = tools.get(name, 0) + 1
++
++
++def topic_extraction_failed(error: BaseException) -> None:
++    """MIRIX caught ``error`` while extracting topics and went on without them."""
++    report = _REPORT.get()
++    if report is not None:
++        errors = report["topic_extraction"]["errors"]
++        errors[type(error).__name__] = errors.get(type(error).__name__, 0) + 1
++
++
++def swallowed(where: str, error: BaseException) -> None:
++    """A model request failed for good at ``where`` and MIRIX went on without its answer."""
++    report = _REPORT.get()
++    if report is not None:
++        key = f"{where}:{type(error).__name__}"
++        report["swallowed"][key] = report["swallowed"].get(key, 0) + 1
++
++
++def topic_extraction_unusable() -> None:
++    """The model answered the topic extraction without a usable topic."""
++    report = _REPORT.get()
++    if report is not None:
++        report["topic_extraction"]["unusable"] += 1
++
++
++def summarize(usage: Any) -> Optional[Dict[str, Any]]:
++    """The parts of a step's usage that say how it ended; None without usage."""
++    if usage is None:
++        return None
++    failures = []
++    for failure in getattr(usage, "tool_failures", None) or ():
++        get = failure.get if isinstance(failure, dict) else (lambda name, f=failure: getattr(f, name, None))
++        failures.append({
++            "tool": get("tool"), "stage": get("stage"), "exception": get("exception"),
++            "count": get("count"), "argument_error": get("argument_error"),
++        })
++    return {
++        "stop_reason": getattr(usage, "stop_reason", None),
++        "step_count": getattr(usage, "step_count", None),
++        "failed_tool_calls": getattr(usage, "failed_tool_calls", 0) or 0,
++        "tool_failures": failures,
++        "tool_failures_omitted": getattr(usage, "tool_failures_omitted", 0) or 0,
++    }
++
++
++def _tools() -> Dict[str, int]:
++    return dict(_TOOLS.get() or {})
++
++
++def record(memory_type: str, usage: Any) -> None:
++    """A triggered memory agent's step returned ``usage``."""
++    report = _REPORT.get()
++    if report is not None:
++        report["agents"].append({"memory_type": memory_type, "error": None, "usage": summarize(usage),
++                                 "succeeded_tools": _tools()})
++
++
++def record_error(memory_type: str, error: BaseException) -> None:
++    """A triggered memory agent's step raised ``error`` (only its class is kept)."""
++    report = _REPORT.get()
++    if report is not None:
++        report["agents"].append({"memory_type": memory_type, "error": type(error).__name__, "usage": None,
++                                 "succeeded_tools": _tools()})
++
++
++def result(report: Dict[str, Any], meta_usage: Any) -> Dict[str, Any]:
++    """The ``memory_update_report`` of the response."""
++    meta = summarize(meta_usage)
++    if meta is not None:
++        meta["succeeded_tools"] = dict(report["meta_tools"])
++    agents: List[Dict[str, Any]] = report["agents"]
++    return {"meta": meta, "agents": agents, "topic_extraction": report["topic_extraction"],
++            "swallowed": report["swallowed"]}

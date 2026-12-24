@@ -1,0 +1,112 @@
+diff --git a/mirix/services/episodic_memory_manager.py b/mirix/services/episodic_memory_manager.py
+index 64cea74..9683f15 100755
+--- a/mirix/services/episodic_memory_manager.py
++++ b/mirix/services/episodic_memory_manager.py
+@@ -1347,6 +1347,7 @@ class EpisodicMemoryManager:
+                     id, created_at, occurred_at, actor, event_type,
+                     summary, details, summary_embedding, details_embedding,
+                     embedding_config, organization_id, last_modify, user_id,
++                    source_refs,
+                     {rank_sql} as rank_score
+                 FROM episodic_memory
+                 WHERE {where_clause}
+@@ -1367,7 +1368,7 @@ class EpisodicMemoryManager:
+                     data.pop("rank_score", None)
+ 
+                     # Parse JSON fields that are returned as strings from raw SQL
+-                    json_fields = ["last_modify", "embedding_config"]
++                    json_fields = ["last_modify", "embedding_config", "source_refs"]
+                     for field in json_fields:
+                         if field in data and isinstance(data[field], str):
+                             try:
+@@ -1386,7 +1387,7 @@ class EpisodicMemoryManager:
+                 return [event.to_pydantic() for event in episodic_memory]
+ 
+         except Exception as e:
+-            logger.debug("PostgreSQL AND query error: %s", e)
++            logger.warning("PostgreSQL AND query error: %s", e)
+ 
+         # If AND query fails or returns too few results, try OR query
+         try:
+@@ -1400,6 +1401,7 @@ class EpisodicMemoryManager:
+                     id, created_at, occurred_at, actor, event_type,
+                     summary, details, summary_embedding, details_embedding,
+                     embedding_config, organization_id, last_modify, user_id,
++                    source_refs,
+                     {rank_sql} as rank_score
+                 FROM episodic_memory
+                 WHERE {where_clause}
+@@ -1417,7 +1419,7 @@ class EpisodicMemoryManager:
+                 data.pop("rank_score", None)
+ 
+                 # Parse JSON fields that are returned as strings from raw SQL
+-                json_fields = ["last_modify", "embedding_config"]
++                json_fields = ["last_modify", "embedding_config", "source_refs"]
+                 for field in json_fields:
+                     if field in data and isinstance(data[field], str):
+                         try:
+@@ -1437,7 +1439,7 @@ class EpisodicMemoryManager:
+ 
+         except Exception as e:
+             # If there's an error with the tsquery (e.g., invalid syntax), fall back to simpler search
+-            logger.debug("PostgreSQL full-text search error: %s", e)
++            logger.warning("PostgreSQL full-text search error: %s", e)
+             # Fall back to simple ILIKE search
+             fallback_field = (
+                 getattr(EpisodicEvent, search_field)
+diff --git a/mirix/services/semantic_memory_manager.py b/mirix/services/semantic_memory_manager.py
+index 462af24..3afc089 100755
+--- a/mirix/services/semantic_memory_manager.py
++++ b/mirix/services/semantic_memory_manager.py
+@@ -330,6 +330,7 @@ class SemanticMemoryManager:
+                     id, created_at, name, summary, details, source,
+                     name_embedding, summary_embedding, details_embedding, embedding_config,
+                     organization_id, last_modify, user_id,
++                    source_refs, prior_values,
+                     {rank_sql} as rank_score
+                 FROM semantic_memory
+                 WHERE {where_clause}
+@@ -350,7 +351,7 @@ class SemanticMemoryManager:
+                     data.pop("rank_score", None)
+ 
+                     # Parse JSON fields that are returned as strings from raw SQL
+-                    json_fields = ["last_modify", "embedding_config"]
++                    json_fields = ["last_modify", "embedding_config", "source_refs", "prior_values"]
+                     for field in json_fields:
+                         if field in data and isinstance(data[field], str):
+                             try:
+@@ -373,7 +374,7 @@ class SemanticMemoryManager:
+                 return [item.to_pydantic() for item in semantic_items]
+ 
+         except Exception as e:
+-            logger.debug("PostgreSQL AND query error: %s", e)
++            logger.warning("PostgreSQL AND query error: %s", e)
+ 
+         # If AND query fails or returns too few results, try OR query
+         try:
+@@ -387,6 +388,7 @@ class SemanticMemoryManager:
+                     id, created_at, name, summary, details, source,
+                     name_embedding, summary_embedding, details_embedding, embedding_config,
+                     organization_id, last_modify, user_id,
++                    source_refs, prior_values,
+                     {rank_sql} as rank_score
+                 FROM semantic_memory
+                 WHERE {where_clause}
+@@ -404,7 +406,7 @@ class SemanticMemoryManager:
+                 data.pop("rank_score", None)
+ 
+                 # Parse JSON fields that are returned as strings from raw SQL
+-                json_fields = ["last_modify", "embedding_config"]
++                json_fields = ["last_modify", "embedding_config", "source_refs", "prior_values"]
+                 for field in json_fields:
+                     if field in data and isinstance(data[field], str):
+                         try:
+@@ -428,7 +430,7 @@ class SemanticMemoryManager:
+ 
+         except Exception as e:
+             # If there's an error with the tsquery, fall back to simpler search
+-            logger.debug("PostgreSQL full-text search error: %s", e)
++            logger.warning("PostgreSQL full-text search error: %s", e)
+             # Fall back to simple ILIKE search
+             fallback_field = (
+                 getattr(SemanticMemoryItem, search_field)

@@ -1,0 +1,13 @@
+diff --git a/src/lightmem/memory/lightmem.py b/src/lightmem/memory/lightmem.py
+index 14f0e3a..60c43a9 100644
+--- a/src/lightmem/memory/lightmem.py
++++ b/src/lightmem/memory/lightmem.py
+@@ -314,7 +314,7 @@ class LightMemory:
+         if force_segment and self.config.topic_segment:
+             all_segments = self.senmem_buffer_manager.cut_with_segmenter(self.segmenter, self.text_embedder, force_segment)    
+             
+-        if not all_segments:
++        if not all_segments and not force_extract:
+             self.logger.debug(f"[{call_id}] No segments generated, returning empty result")
+             return result # TODO
+ 

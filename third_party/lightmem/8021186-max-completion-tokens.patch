@@ -1,0 +1,13 @@
+diff --git a/src/lightmem/factory/memory_manager/openai.py b/src/lightmem/factory/memory_manager/openai.py
+index 684e66f..fd81d7c 100644
+--- a/src/lightmem/factory/memory_manager/openai.py
++++ b/src/lightmem/factory/memory_manager/openai.py
+@@ -101,7 +101,7 @@ class OpenaiManager:
+             "model": self.config.model,
+             "messages": messages,
+             "temperature": self.config.temperature,
+-            "max_tokens": self.config.max_tokens,
++            "max_completion_tokens": self.config.max_tokens,
+             "top_p": self.config.top_p,
+         }
+ 

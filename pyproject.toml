@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memory-bench"
+version = "0.1.0"
+description = "Reproducible long-term memory evaluation"
+requires-python = ">=3.11"
+dependencies = ["numpy", "regex", "nltk", "scipy", "json-repair", "openai", "httpx", "tiktoken"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+memory-bench = "memory_bench.runner:main"
+
+[tool.setuptools.packages.find]
+include = ["memory_bench*"]
+
+[tool.setuptools.package-data]
+"memory_bench" = ["prices_default.json"]
+"memory_bench._vendor" = ["licenses/*.txt"]
