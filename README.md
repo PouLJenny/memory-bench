@@ -2,7 +2,7 @@
 
 A benchmark that compares long-term memory systems for AI agents under the same conditions: same conversations, same questions, same judge, with latency, tokens and cost tracked along the way.
 
-> **Status:** work in progress. The code is not public yet.
+> **Status:** work in progress. The code is not public yet, for two reasons: it bundles some third-party code (such as the official BEAM and LoCoMo scoring scripts) whose licenses I still need to check before redistributing, and the setup is still tied to my own machine, so it needs cleanup before anyone else can run it. I'd like to release it here once that's done. Until then, I'm happy to answer questions about the method in the issues.
 
 ## Why
 
